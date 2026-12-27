@@ -1,6 +1,6 @@
 // POST /api/eb-checkout — create a Stripe Checkout session for the $97 Briefing.
 //
-// Body {} ................... normal $97 checkout (promo box shown on Stripe's page).
+// Body { email, cart_consent? } ................... normal $97 checkout (promo box shown on Stripe's page).
 // Body { code, email } ...... PARTNER / CLIENT PASS: one shared code word Lisa hands out.
 //   Each email may use it ONCE. Stripe can't enforce "once per email" on its own, so we
 //   check Stripe's own records (completed Checkout sessions for that email) before
@@ -70,12 +70,14 @@ export default async function handler(req, res) {
 
     const body = readBody(req);
     const code = String(body.code || "").trim().toUpperCase();
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
-    if (code || email) {
+    if (email.length > 254 || !EMAIL_RE.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (code) {
       // ---- Partner / client pass path ----
       if (!code || code !== PASS_CODE) { res.status(400).json({ error: "That code isn't valid." }); return; }
-      if (!EMAIL_RE.test(email)) { res.status(400).json({ error: "Please enter a valid email address." }); return; }
       if (await emailAlreadyUsedPass(stripe, email)) {
         res.status(409).json({ error: "This code has already been used with that email. Each email can use it once." });
         return;
@@ -84,6 +86,10 @@ export default async function handler(req, res) {
       params.customer_email = email;                   // locks the email on Stripe's page
       params.metadata = { pass_code: PASS_CODE, pass_email: email };
     } else {
+      params.customer_email = email;
+      params.after_expiration = { recovery: { enabled: true } };
+      params.metadata = { offer: "efficiency-briefing" };
+      if (body.cart_consent === true) params.metadata.cart_consent = "yes";
       params.allow_promotion_codes = true;            // normal $97 path (OWNERTEST etc.)
     }
 
