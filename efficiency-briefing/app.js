@@ -82,7 +82,7 @@
         h("input", { id: "checkoutEmail", type: "email", autocomplete: "email", required: "", maxlength: 254 }),
         h("label", { style: "display:block;margin:1em 0" }, [
           h("input", { type: "checkbox", name: "cart_consent", autocomplete: "off", style: "width:auto" }),
-          " Email me a reminder if I don’t finish this checkout (optional)."
+          " Email me up to three reminders about this checkout if I don’t finish. I can opt out at any time."
         ])
       ]),
       h("div", { class: "btn-row" }, [

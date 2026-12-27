@@ -89,7 +89,10 @@ export default async function handler(req, res) {
       params.customer_email = email;
       params.after_expiration = { recovery: { enabled: true } };
       params.metadata = { offer: "efficiency-briefing" };
-      if (body.cart_consent === true) params.metadata.cart_consent = "yes";
+      if (body.cart_consent === true) {
+        params.metadata.cart_consent = "yes";
+        params.metadata.cart_policy = "three_v1";
+      }
       params.allow_promotion_codes = true;            // normal $97 path (OWNERTEST etc.)
     }
 
